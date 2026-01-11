@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>学术人生 · 抽卡模拟器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: #0a1a2f;
+      color: #e0f7fa;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .background {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 20% 30%, #1e3c72 0%, transparent 50%),
+                  radial-gradient(circle at 80% 70%, #0d47a1 0%, transparent 50%),
+                  url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%230a1a2f"/><path d="M0 50 Q 25 30, 50 50 T 100 50" stroke="%231e88e5" fill="none" stroke-opacity="0.1"/></svg>');
+      z-index: -1;
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    header.header {
+      text-align: center;
+      padding: 3rem 1rem 2rem;
+      color: #ffffff;
+    }
+
+    header h1 {
+      font-size: 2.6rem;
+      color: #4fc3f7;
+      text-shadow: 0 0 10px rgba(79, 195, 247, 0.5);
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      font-size: 1.1rem;
+      opacity: 0.9;
+    }
+
+    header strong {
+      color: #ffeb3b;
+    }
+
+    main.container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1rem;
+    }
+
+    .gacha-controls {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      margin: 2rem 0;
+    }
+
+    .btn {
+      padding: 14px 30px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    }
+
+    .btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .single {
+      background: linear-gradient(145deg, #4a90e2, #357abd);
+      color: white;
+    }
+
+    .multi {
+      background: linear-gradient(145deg, #f9a825, #f57c00);
+      color: white;
+      font-weight: bold;
+    }
+
+    .btn[disabled] {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1.5rem;
+      padding: 1rem;
+      min-height: 160px;
+      margin-top: 1rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 1rem;
+      text-align: center;
+      position: relative;
+      opacity: 0;
+      transform: scale(0.8) rotateY(180deg);
+      animation: flipCard 0.6s forwards;
+      user-select: none;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: start;
+      align-items: center;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    @keyframes flipCard {
+      0% { transform: scale(0.8) rotateY(180deg); opacity: 0; }
+      50% { transform: scale(0.9) rotateY(0); }
+      100% { transform: scale(1) rotateY(0); opacity: 1; }
+    }
+
+    .card-icon {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-name {
+      font-weight: 600;
+      font-size: 0.95rem;
+      line-height: 1.4;
+      min-height: 2.8em;
+      max-height: 3.6em;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+      text-align: center;
+      padding: 0 4px;
+    }
+
+    .card-rarity {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      color: white;
+      margin-top: 0.5rem;
+      align-self: center;
+    }
+
+    .card.r .card-name { color: #34495e; }
+    .card.r .card-rarity { background: #7f8c8d; }
+
+    .card.sr {
+      background: linear-gradient(135deg, #3498db, #2c3481);
+      color: white;
+    }
+    .card.sr .card-name { color: white; }
+    .card.sr .card-rarity { background: #2980b9; }
+
+    .card.ssr {
+      background: linear-gradient(135deg, #f1c40f, #c99e00);
+      color: #333;
+      box-shadow: 0 0 20px rgba(241, 196, 15, 0.6);
+      font-weight: bold;
+    }
+    .card.ssr::after {
+      content: "✨";
+      position: absolute;
+      top: 6px; right: 8px;
+      animation: twinkle 1.2s infinite alternate;
+    }
+    @keyframes twinkle {
+      to { opacity: 0.3; transform: scale(1.3); }
+    }
+    .card.ssr .card-name { color: #333; }
+    .card.ssr .card-rarity { background: #b8860b; }
+
+    section.achievements-section {
+      max-width: 1200px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    section h2 {
+      text-align: center;
+      color: #ffeb3b;
+      font-size: 1.8rem;
+      margin-bottom: 1rem;
+      text-shadow: 0 0 10px rgba(255, 235, 59, 0.3);
+    }
+
+    .achievements-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      padding: 1rem 0;
+    }
+
+    .achievement {
+      background: linear-gradient(135deg, #3498db, #2c3481);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      color: white;
+      box-shadow: 0 0 15px rgba(52, 152, 219, 0.4);
+      animation: popIn 0.5s forwards;
+    }
+
+    .achievement .ach-icon {
+      font-size: 2rem;
+      animation: bounce 1s infinite alternate;
+    }
+
+    .achievement h3 {
+      margin-bottom: 0.3rem;
+      font-size: 1.1rem;
+    }
+
+    .achievement p {
+      font-size: 0.9rem;
+      color: #e0e6ef;
+    }
+
+    @keyframes bounce {
+      to { transform: scale(1.1); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.8); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .recharge-panel {
+      text-align: center;
+      padding: 3rem 1rem;
+      background: rgba(0, 0, 0, 0.9);
+      border-radius: 15px;
+      margin: 2rem auto;
+      max-width: 500px;
+      color: #ffd700;
+      backdrop-filter: blur(5px);
+      border: 1px solid #f9a825;
+      animation: fadeIn 0.6s forwards;
+    }
+
+    .recharge-panel.hidden {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .recharge-panel h2 {
+      font-size: 1.8rem;
+      margin-bottom: 0.8rem;
+      color: #ffccbc;
+    }
+
+    .recharge-panel p {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: #fff;
+    }
+
+    .btn-recharge {
+      background: linear-gradient(145deg, #e74c3c, #c0392b);
+      color: white;
+      border: none;
+      padding: 14px 30px;
+      font-size: 1.2rem;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(231, 76, 60, 0.4);
+      transition: all 0.3s;
+    }
+
+    .btn-recharge:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(231, 76, 60, 0.6);
+    }
+
+    .small {
+      color: #aaa;
+      font-size: 0.9rem;
+      margin-top: 1rem;
+    }
+
+    .btn-reset {
+      display: block;
+      width: fit-content;
+      margin: 1.5rem auto;
+      padding: 10px 24px;
+      background: linear-gradient(145deg, #616161, #424242);
+      color: white;
+      border: none;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .btn-reset:hover {
+      transform: translateY(-2px);
+      background: linear-gradient(145deg, #757575, #555);
+      box-shadow: 0 6px 15px rgba(0,0,0,0.3);
+    }
+
+    .tip {
+      text-align: center;
+      margin-top: 2rem;
+      color: #b2ebf2;
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+
+    footer.footer {
+      text-align: center;
+      margin: 2rem 0;
+      color: #aaa;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 768px) {
+      header h1 { font-size: 2.2rem; }
+      .btn { padding: 12px 24px; font-size: 1rem; }
+      .results-grid { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.8rem; }
+      .gacha-controls { flex-direction: column; align-items: center; }
+      .btn { width: 80%; max-width: 250px; }
+      .results-grid {
+        grid-template-columns: 1fr;
+        max-width: 200px;
+        margin: 0 auto;
+      }
+      .card-name {
+        font-size: 0.85rem;
+        min-height: 2.4em;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景 -->
+  <div class="background"></div>
+
+  <header class="header">
+    <h1>🎓 学术人生 · 抽卡模拟器</h1>
+    <p>SSR爆率 <strong>10%</strong> | 剩余：<span id="draws-left">50</span>/50 次</p>
+  </header>
+
+  <main class="container">
+    <!-- 按钮 -->
+    <div class="gacha-controls">
+      <button id="single-draw" class="btn single">单抽</button>
+      <button id="multi-draw" class="btn multi">十连抽</button>
+    </div>
+
+    <!-- 结果展示 -->
+    <div id="results" class="results-grid"></div>
+
+    <!-- 提示 -->
+    <p class="tip">✨ 点击开始，书写你的学术命运</p>
+  </main>
+
+  <!-- 成就栏 -->
+  <section class="achievements-section">
+    <h2>🎯 已解锁成就</h2>
+    <div id="achievements" class="achievements-grid"></div>
+  </section>
+
+  <!-- 发动钞能力面板 -->
+  <div id="recharge-panel" class="recharge-panel hidden">
+    <h2>💸 余额不足？科研之路中断？</h2>
+    <p>立即<strong>发动钞能力</strong>，充值648元，恢复50次抽取！</p>
+    <button id="recharge-btn" class="btn-recharge">👉 发动钞能力</button>
+    <p class="small">累计已发动：<span id="top-up-count">0</span> 次 | 共花费 <span id="total-money">0</span> 元</p>
+  </div>
+
+  <!-- 重启校园生活按钮 -->
+  <button id="reset-data" class="btn-reset">🔁 重启校园生活</button>
+
+  <!-- 音效 -->
+  <audio id="draw-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.mp3" preload="auto"></audio>
+  <audio id="ssr-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-201.mp3" preload="auto"></audio>
+
+  <footer class="footer">
+    &copy; 2025 学术模拟实验室 · 非官方娱乐项目
+  </footer>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+      const MAX_DRAWS = 50;
+
+      // 状态初始化
+      let usedDraws = parseInt(localStorage.getItem('usedDraws')) || 0;
+      let topUpCount = parseInt(localStorage.getItem('topUpCount')) || 0;
+      let totalMoney = parseInt(localStorage.getItem('totalMoney')) || 0;
+      let history = JSON.parse(localStorage.getItem('gachaHistory')) || [];
+      let pityCount = parseInt(localStorage.getItem('pityCount')) || 0;
+      let eventCount = JSON.parse(localStorage.getItem('eventCount')) || {};
+      let unlockedAchievementIds = JSON.parse(localStorage.getItem('unlockedAchievementIds')) || [];
+      let hasResetOnce = localStorage.getItem('hasResetOnce') === 'true';
+
+      // 获取元素
+      const resultsDiv = document.getElementById('results');
+      const drawsLeftEl = document.getElementById('draws-left');
+      const rechargePanel = document.getElementById('recharge-panel');
+      const topUpCountEl = document.getElementById('top-up-count');
+      const totalMoneyEl = document.getElementById('total-money');
+      const singleBtn = document.getElementById('single-draw');
+      const multiBtn = document.getElementById('multi-draw');
+      const rechargeBtn = document.getElementById('recharge-btn');
+      const resetBtn = document.getElementById('reset-data');
+      const achievementsGrid = document.getElementById('achievements');
+
+      // 更新 UI
+      function updateUI() {
+        drawsLeftEl.textContent = MAX_DRAWS - usedDraws;
+        topUpCountEl.textContent = topUpCount;
+        totalMoneyEl.textContent = totalMoney;
+
+        if (usedDraws >= MAX_DRAWS) {
+          singleBtn.disabled = true;
+          multiBtn.disabled = true;
+          rechargePanel.classList.remove('hidden');
+        } else {
+          singleBtn.disabled = false;
+          multiBtn.disabled = false;
+          rechargePanel.classList.add('hidden');
+        }
+
+        renderAchievements();
+      }
+
+      // 保存数据
+      function saveData() {
+        localStorage.setItem('usedDraws', usedDraws);
+        localStorage.setItem('topUpCount', topUpCount);
+        localStorage.setItem('totalMoney', totalMoney);
+        localStorage.setItem('gachaHistory', JSON.stringify(history));
+        localStorage.setItem('pityCount', pityCount);
+        localStorage.setItem('eventCount', JSON.stringify(eventCount));
+        localStorage.setItem('unlockedAchievementIds', JSON.stringify(unlockedAchievementIds));
+        localStorage.setItem('hasResetOnce', hasResetOnce);
+      }
+
+      // 卡池数据（略）
+      const cards = [
+        { name: "上课", category: "study", rarity: "r" },
+        { name: "刷题", category: "study", rarity: "r" },
+        { name: "实验", category: "lab", rarity: "r" },
+        { name: "考勤", category: "daily", rarity: "r" },
+        { name: "画图（CAD）", category: "design", rarity: "r" },
+        { name: "熬夜", category: "survive", rarity: "r" },
+        { name: "背锅", category: "team", rarity: "r" },
+        { name: "加班（实验室）", category: "lab", rarity: "r" },
+        { name: "查重", category: "paper", rarity: "r" },
+        { name: "抄作业", category: "cheat", rarity: "r" },
+        { name: "赶DDL", category: "survive", rarity: "r" },
+        { name: "写报告", category: "write", rarity: "r" },
+        { name: "调程序", category: "code", rarity: "r" },
+        { name: "看文献", category: "study", rarity: "r" },
+        { name: "听天书", category: "class", rarity: "r" },
+        { name: "水群", category: "chat", rarity: "r" },
+        { name: "抢插座", category: "daily", rarity: "r" },
+        { name: "找教材", category: "study", rarity: "r" },
+        { name: "补签到", category: "daily", rarity: "r" },
+        { name: "装软件", category: "tech", rarity: "r" },
+        { name: "占座", category: "daily", rarity: "r" },
+        { name: "做PPT", category: "present", rarity: "r" },
+        { name: "对答案", category: "exam", rarity: "r" },
+        { name: "写心得", category: "write", rarity: "r" },
+        { name: "搬设备", category: "lab", rarity: "r" },
+        { name: "领材料", category: "lab", rarity: "r" },
+        { name: "跑流程", category: "admin", rarity: "r" },
+        { name: "装懂", category: "class", rarity: "r" },
+        { name: "捡零件", category: "lab", rarity: "r" },
+        { name: "守仪器", category: "lab", rarity: "r" },
+
+        { name: "停电", category: "fail", rarity: "r" },
+        { name: "断网", category: "fail", rarity: "r" },
+        { name: "烧板", category: "lab", rarity: "r" },
+        { name: "丢数", category: "data", rarity: "r" },
+        { name: "系统崩", category: "sys", rarity: "r" },
+        { name: "死机", category: "sys", rarity: "r" },
+        { name: "撞车", category: "lab", rarity: "r" },
+        { name: "设备坏", category: "lab", rarity: "r" },
+        { name: "导师改主意", category: "team", rarity: "sr" },
+        { name: "队友跑路", category: "team", rarity: "sr" },
+        { name: "组队被坑", category: "team", rarity: "sr" },
+        { name: "论文被拒", category: "paper", rarity: "sr" },
+        { name: "提交失败", category: "submit", rarity: "sr" },
+        { name: "忘保存", category: "data", rarity: "sr" },
+        { name: "文件损毁", category: "data", rarity: "sr" },
+        { name: "下载限速", category: "net", rarity: "r" },
+        { name: "软件崩溃", category: "sys", rarity: "r" },
+        { name: "密码错", category: "sys", rarity: "r" },
+        { name: "迟到", category: "daily", rarity: "r" },
+        { name: "忘带卡", category: "daily", rarity: "r" },
+        { name: "实验重做", category: "lab", rarity: "sr" },
+        { name: "数据异常", category: "data", rarity: "r" },
+        { name: "样品报废", category: "lab", rarity: "sr" },
+        { name: "误操作", category: "sys", rarity: "r" },
+        { name: "被鸽", category: "team", rarity: "sr" },
+        { name: "通知漏看", category: "daily", rarity: "r" },
+        { name: "比赛弃权", category: "event", rarity: "sr" },
+        { name: "PPT翻车", category: "present", rarity: "sr" },
+        { name: "麦克风没声", category: "present", rarity: "r" },
+        { name: "焊接短路", category: "lab", rarity: "r" },
+
+        { name: "过考", category: "pass", rarity: "sr" },
+        { name: "拿奖", category: "prize", rarity: "sr" },
+        { name: "入党", category: "life", rarity: "sr" },
+        { name: "保研", category: "future", rarity: "ssr" },
+        { name: "录研", category: "future", rarity: "ssr" },
+        { name: "拿Offer", category: "future", rarity: "ssr" },
+        { name: "毕业", category: "end", rarity: "ssr" },
+        { name: "发证", category: "paper", rarity: "sr" },
+        { name: "出国", category: "future", rarity: "sr" },
+        { name: "入营", category: "event", rarity: "sr" },
+        { name: "中奖", category: "prize", rarity: "sr" },
+        { name: "通过", category: "pass", rarity: "sr" },
+        { name: "接收", category: "paper", rarity: "sr" },
+        { name: "过面", category: "interview", rarity: "sr" },
+        { name: "免听", category: "study", rarity: "sr" },
+        { name: "加分", category: "prize", rarity: "sr" },
+        { name: "免考", category: "study", rarity: "sr" },
+        { name: "获助", category: "prize", rarity: "sr" },
+        { name: "评优", category: "prize", rarity: "sr" },
+        { name: "结项", category: "project", rarity: "sr" },
+        { name: "展出", category: "event", rarity: "sr" },
+        { name: "上台", category: "present", rarity: "sr" },
+        { name: "被夸", category: "praise", rarity: "sr" },
+        { name: "解bug", category: "code", rarity: "sr" },
+        { name: "跑通", category: "code", rarity: "sr" },
+        { name: "收证书", category: "prize", rarity: "sr" },
+        { name: "见偶像", category: "idol", rarity: "ssr" },
+        { name: "合影留念", category: "idol", rarity: "ssr" },
+        { name: "拿补贴", category: "prize", rarity: "ssr" },
+        { name: "解锁", category: "skill", rarity: "sr" },
+      ];
+
+      // 抽一张卡
+      function drawCard() {
+        let rarity;
+        const rand = Math.random() * 100;
+        if (rand < 10) {
+          rarity = 'ssr';
+        } else if (rand < 40) {
+          rarity = 'sr';
+        } else {
+          rarity = 'r';
+        }
+        if (pityCount >= 89 && rarity === 'r') {
+          rarity = 'ssr';
+        }
+        const available = cards.filter(c => c.rarity === rarity);
+        const card = available[Math.floor(Math.random() * available.length)];
+        if (card.rarity === 'ssr') {
+          pityCount = 0;
+        } else {
+          pityCount++;
+        }
+        return card;
+      }
+
+      // 显示卡片
+      function showCard(card, index = 0) {
+        const delay = index * 150;
+        const cardElement = document.createElement('div');
+        cardElement.className = `card ${card.rarity}`;
+        cardElement.style.setProperty('--delay', delay + 'ms');
+
+        const icons = {
+          study: "📚", lab: "🔧", survive: "⚡", prize: "🎉",
+          team: "🤝", present: "🎤", paper: "📜", data: "💾",
+          sys: "💻", fail: "💥", cheat: "🕵️", design: "✏️",
+          write: "✍️", exam: "📝", chat: "💬", daily: "📅",
+          tech: "⚙️", admin: "📋", idol: "🌟", skill: "🧠",
+          event: "🎪", interview: "💼", future: "🚀", end: "🎓",
+          pass: "✅", project: "📦", praise: "👏", class: "🏫",
+          net: "📶", code: "🧩", submit: "📤", life: "❤️"
+        };
+
+        const icon = icons[card.category] || "📘";
+
+        cardElement.innerHTML = `
+          <div class="card-content">
+            <div class="card-icon">${icon}</div>
+            <div class="card-name">${card.name}</div>
+            <div class="card-rarity">${card.rarity.toUpperCase()}</div>
+          </div>
+        `;
+
+        resultsDiv.appendChild(cardElement);
+
+        const nameEl = cardElement.querySelector('.card-name');
+        if (card.name.length > 10) {
+          nameEl.style.fontSize = '0.8rem';
+          nameEl.style.lineHeight = '1.3';
+        }
+
+        setTimeout(() => {
+          const sound = document.getElementById('draw-sound');
+          sound.currentTime = 0;
+          sound.play().catch(() => {});
+        }, delay);
+
+        if (card.rarity === 'ssr') {
+          setTimeout(() => {
+            const ssrSound = document.getElementById('ssr-sound');
+            ssrSound.currentTime = 0;
+            ssrSound.play().catch(() => {});
+
+            let step = 0;
+            const shake = () => {
+              if (step >= 6) return;
+              document.body.style.transform = step % 2 ? 'translateX(5px)' : 'translateX(-5px)';
+              step++;
+              setTimeout(shake, 80);
+            };
+            shake();
+
+            setTimeout(() => {
+              document.body.style.transform = '';
+            }, 500);
+          }, delay + 400);
+        }
+
+        history.push({ ...card, timestamp: Date.now() });
+        eventCount[card.name] = (eventCount[card.name] || 0) + 1;
+      }
+
+      // 单抽
+      singleBtn.addEventListener('click', () => {
+        if (usedDraws >= MAX_DRAWS) return;
+        resultsDiv.innerHTML = '';
+        const card = drawCard();
+        showCard(card);
+        usedDraws++;
+        checkAchievements();
+        saveData();
+        updateUI();
+      });
+
+      // 十连抽
+      multiBtn.addEventListener('click', () => {
+        if (usedDraws >= MAX_DRAWS) return;
+        if (usedDraws + 10 > MAX_DRAWS) {
+          alert(`只剩 ${MAX_DRAWS - usedDraws} 次可抽`);
+          return;
+        }
+        resultsDiv.innerHTML = '';
+        for (let i = 0; i < 10; i++) {
+          const card = drawCard();
+          showCard(card, i);
+        }
+        usedDraws += 10;
+        checkAchievements();
+        saveData();
+        updateUI();
+      });
+
+      // 发动钞能力
+      rechargeBtn.addEventListener('click', () => {
+        if (confirm("确定要发动钞能力吗？648元将从余额扣除！")) {
+          topUpCount++;
+          totalMoney += 648;
+          usedDraws = 0;
+          saveData();
+          updateUI();
+
+          if (topUpCount >= 3 && !unlockedAchievementIds.includes('three_top_ups')) {
+            unlockAchievement('three_top_ups');
+          }
+        }
+      });
+
+      // ======== 成就系统（只显示已解锁）========
+      const achievements = [
+        { id: 'love_class', name: '我爱上课', condition: () => (eventCount['上课'] || 0) > 5, desc: '上课超过5次', icon: '📖' },
+        { id: 'all_nighter', name: '夜猫子', condition: () => (eventCount['熬夜'] || 0) > 8, desc: '熬夜超过8次', icon: '🌙' },
+        { id: 'ddl_warrior', name: 'DDL战士', condition: () => (eventCount['赶DDL'] || 0) > 10, desc: '与截止日搏斗10次', icon: '⚔️' },
+        { id: 'cheat_king', name: '抄作业之王', condition: () => (eventCount['抄作业'] || 0) > 6, desc: '靠复制粘贴活下来', icon: '📎' },
+        { id: 'disaster_master', name: '天灾亲和体', condition: () => ['停电', '断网', '死机', '系统崩'].reduce((sum, k) => sum + (eventCount[k] || 0), 0) >= 5, desc: '被科技背叛5次以上', icon: '⚡' },
+        { id: 'hardware_victim', name: '设备毁灭者', condition: () => ['烧板', '焊接短路', '设备坏', '样品报废'].reduce((sum, k) => sum + (eventCount[k] || 0), 0) >= 3, desc: '实验室噩梦制造者', icon: '🔥' },
+        { id: 'paper_rejected', name: '被拒专家', condition: () => (eventCount['论文被拒'] || 0) > 3, desc: '投稿失败3次仍不放弃', icon: '📬' },
+        { id: 'puppet', name: '工具人', condition: () => (eventCount['背锅'] || 0) + (eventCount['被鸽'] || 0) > 4, desc: '为团队负重前行', icon: '🧍' },
+        { id: 'lucky_star', name: '天选之人', condition: () => ['保研', '录研', '拿Offer', '毕业', '发证', '出国', '中奖', '过面'].some(name => eventCount[name]), desc: '达成任意一项人生转折', icon: '⭐' },
+        { id: 'academic_royalty', name: '学术贵族', condition: () => ['保研', '拿Offer', '见偶像', '合影留念'].every(name => eventCount[name]), desc: '集齐四大传说事件', icon: '👑' },
+        { id: 'bug_killer', name: 'Bug终结者', condition: () => (eventCount['解bug'] || 0) + (eventCount['跑通'] || 0) > 5, desc: '解决程序问题5次以上', icon: '🐞' },
+        { id: 'praise_me', name: '夸夸收藏家', condition: () => (eventCount['被夸'] || 0) > 3, desc: '收获老师表扬3次', icon: '💬' },
+        { id: 'certificate_collector', name: '证书收藏家', condition: () => (eventCount['收证书'] || 0) + (eventCount['结项'] || 0) + (eventCount['展出'] || 0) > 3, desc: '荣誉加身，满载而归', icon: '🏆' },
+        { id: 'team_disaster', name: '组队灾难', condition: () => ['队友跑路', '组队被坑', '被鸽', '导师改主意'].reduce((sum, k) => sum + (eventCount[k] || 0), 0) >= 4, desc: '在合作中学会独立', icon: '👥' },
+        { id: 'group_chat_king', name: '水群王者', condition: () => (eventCount['水群'] || 0) > 10, desc: 'QQ群活跃度TOP1', icon: '💬' },
+        { id: 'campus_hero', name: '校园生存大师', condition: () => ['抢插座', '占座', '补签到', '忘带卡', '迟到'].filter(k => eventCount[k]).length >= 4, desc: '掌握校园潜规则', icon: '🎒' },
+        { id: 'one_top_up', name: '初次尝试', condition: () => topUpCount >= 1, desc: '第一次发动钞能力', icon: '🪙' },
+        { id: 'three_top_ups', name: '钞能力大师', condition: () => topUpCount >= 3, desc: '发动钞能力3次', icon: '💸' },
+        { id: 'rich_man', name: '富可敌国', condition: () => totalMoney >= 648 * 5, desc: '累计氪金超3240元', icon: '🏦' },
+        { id: 'ssr_collector', name: 'SSR收藏家', condition: () => history.filter(h => h.rarity === 'ssr').length >= 5, desc: '抽中5张SSR事件', icon: '🎴' },
+        { id: 'gacha_god', name: '抽卡之神', condition: () => history.length >= 200, desc: '累计抽卡200次', icon: '🎲' },
+        { id: 'never_give_up', name: '永不言弃', condition: () => history.some(h => h.name === '比赛弃权') && history.some(h => h.name === '拿奖'), desc: '从弃权到获奖的逆袭', icon: '💪' },
+        { id: 'transferred_major', name: '我决定转专业了', condition: () => hasResetOnce, desc: '曾经重启过校园生活', icon: '🔄' }
+      ];
+
+      // 只渲染已解锁的成就
+      function renderAchievements() {
+        achievementsGrid.innerHTML = '';
+
+        const unlockedList = achievements.filter(ach =>
+          unlockedAchievementIds.includes(ach.id) || ach.id === 'transferred_major'
+        );
+
+        unlockedList.forEach(ach => {
+          const div = document.createElement('div');
+          div.className = 'achievement';
+          div.innerHTML = `
+            <div class="ach-icon">${ach.icon}</div>
+            <h3>${ach.name}</h3>
+            <p>${ach.desc}</p>
+          `;
+          achievementsGrid.appendChild(div);
+        });
+      }
+
+      // 解锁成就（仅首次）
+      function unlockAchievement(id) {
+        if (!unlockedAchievementIds.includes(id)) {
+          const ach = achievements.find(a => a.id === id);
+          if (ach) {
+            unlockedAchievementIds.push(id);
+            saveData();
+            renderAchievements();
+            alert(`🎉 成就解锁：${ach.name}\n${ach.desc}`);
+          }
+        }
+      }
+
+      // 检查成就
+      function checkAchievements() {
+        achievements.forEach(ach => {
+          if (ach.condition() && !unlockedAchievementIds.includes(ach.id) && ach.id !== 'transferred_major') {
+            unlockAchievement(ach.id);
+          }
+        });
+      }
+
+      // 重启校园生活
+      resetBtn.addEventListener('click', () => {
+        const confirmed = confirm("⚠️ 确定要重启校园生活吗？\n\n所有抽卡记录、成就、氪金次数将被清空！\n这相当于重新上大学……");
+        if (confirmed) {
+          hasResetOnce = true;
+          usedDraws = 0;
+          topUpCount = 0;
+          totalMoney = 0;
+          history = [];
+          pityCount = 0;
+          eventCount = {};
+          unlockedAchievementIds = [];
+
+          saveData();
+          resultsDiv.innerHTML = '';
+          updateUI();
+          alert("🌱 欢迎重新入学！新的学术人生已开启！");
+        }
+      });
+
+      // 初始化
+      updateUI();
+    });
+  </script>
+</body>
+</html>
