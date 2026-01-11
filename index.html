@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>学术人生 · 抽卡模拟器</title>
   <style>
+    /* === 内联样式开始 === */
     * {
       margin: 0;
       padding: 0;
@@ -24,9 +25,10 @@
       position: fixed;
       top: 0; left: 0;
       width: 100%; height: 100%;
-      background: radial-gradient(circle at 20% 30%, #1e3c72 0%, transparent 50%),
-                  radial-gradient(circle at 80% 70%, #0d47a1 0%, transparent 50%),
-                  url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%230a1a2f"/><path d="M0 50 Q 25 30, 50 50 T 100 50" stroke="%231e88e5" fill="none" stroke-opacity="0.1"/></svg>');
+      background: 
+        radial-gradient(circle at 20% 30%, #1e3c72 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, #0d47a1 0%, transparent 50%),
+        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%230a1a2f"/><path d="M0 50 Q 25 30, 50 50 T 100 50" stroke="%231e88e5" fill="none" stroke-opacity="0.1"/></svg>');
       z-index: -1;
       opacity: 0.8;
       pointer-events: none;
@@ -322,7 +324,7 @@
       font-size: 1rem;
       font-weight: 500;
       cursor: pointer;
-      transition: all 0.3s ease;
+      transition: all 0.3s;
       box-shadow: 0 4px 10px rgba(0,0,0,0.2);
     }
 
@@ -423,7 +425,7 @@
 
       const MAX_DRAWS = 50;
 
-      // 状态初始化
+      // 初始化状态（移除了 hasResetOnce）
       let usedDraws = parseInt(localStorage.getItem('usedDraws')) || 0;
       let topUpCount = parseInt(localStorage.getItem('topUpCount')) || 0;
       let totalMoney = parseInt(localStorage.getItem('totalMoney')) || 0;
@@ -431,7 +433,6 @@
       let pityCount = parseInt(localStorage.getItem('pityCount')) || 0;
       let eventCount = JSON.parse(localStorage.getItem('eventCount')) || {};
       let unlockedAchievementIds = JSON.parse(localStorage.getItem('unlockedAchievementIds')) || [];
-      let hasResetOnce = localStorage.getItem('hasResetOnce') === 'true';
 
       // 获取元素
       const resultsDiv = document.getElementById('results');
@@ -464,7 +465,7 @@
         renderAchievements();
       }
 
-      // 保存数据
+      // 保存数据（不再保存 hasResetOnce）
       function saveData() {
         localStorage.setItem('usedDraws', usedDraws);
         localStorage.setItem('topUpCount', topUpCount);
@@ -473,10 +474,9 @@
         localStorage.setItem('pityCount', pityCount);
         localStorage.setItem('eventCount', JSON.stringify(eventCount));
         localStorage.setItem('unlockedAchievementIds', JSON.stringify(unlockedAchievementIds));
-        localStorage.setItem('hasResetOnce', hasResetOnce);
       }
 
-      // 卡池数据（略）
+      // 卡池数据（保持不变）
       const cards = [
         { name: "上课", category: "study", rarity: "r" },
         { name: "刷题", category: "study", rarity: "r" },
@@ -708,7 +708,7 @@
         }
       });
 
-      // ======== 成就系统（只显示已解锁）========
+      // ======== 成就系统（共21项，已移除转专业）========
       const achievements = [
         { id: 'love_class', name: '我爱上课', condition: () => (eventCount['上课'] || 0) > 5, desc: '上课超过5次', icon: '📖' },
         { id: 'all_nighter', name: '夜猫子', condition: () => (eventCount['熬夜'] || 0) > 8, desc: '熬夜超过8次', icon: '🌙' },
@@ -731,16 +731,16 @@
         { id: 'rich_man', name: '富可敌国', condition: () => totalMoney >= 648 * 5, desc: '累计氪金超3240元', icon: '🏦' },
         { id: 'ssr_collector', name: 'SSR收藏家', condition: () => history.filter(h => h.rarity === 'ssr').length >= 5, desc: '抽中5张SSR事件', icon: '🎴' },
         { id: 'gacha_god', name: '抽卡之神', condition: () => history.length >= 200, desc: '累计抽卡200次', icon: '🎲' },
-        { id: 'never_give_up', name: '永不言弃', condition: () => history.some(h => h.name === '比赛弃权') && history.some(h => h.name === '拿奖'), desc: '从弃权到获奖的逆袭', icon: '💪' },
-        { id: 'transferred_major', name: '我决定转专业了', condition: () => hasResetOnce, desc: '曾经重启过校园生活', icon: '🔄' }
+        { id: 'never_give_up', name: '永不言弃', condition: () => history.some(h => h.name === '比赛弃权') && history.some(h => h.name === '拿奖'), desc: '从弃权到获奖的逆袭', icon: '💪' }
+        // 已移除 transferred_major 成就
       ];
 
-      // 只渲染已解锁的成就
+      // 渲染成就（只显示已解锁）
       function renderAchievements() {
         achievementsGrid.innerHTML = '';
 
-        const unlockedList = achievements.filter(ach =>
-          unlockedAchievementIds.includes(ach.id) || ach.id === 'transferred_major'
+        const unlockedList = achievements.filter(ach => 
+          unlockedAchievementIds.includes(ach.id)
         );
 
         unlockedList.forEach(ach => {
@@ -755,7 +755,7 @@
         });
       }
 
-      // 解锁成就（仅首次）
+      // 解锁成就（仅一次）
       function unlockAchievement(id) {
         if (!unlockedAchievementIds.includes(id)) {
           const ach = achievements.find(a => a.id === id);
@@ -771,17 +771,20 @@
       // 检查成就
       function checkAchievements() {
         achievements.forEach(ach => {
-          if (ach.condition() && !unlockedAchievementIds.includes(ach.id) && ach.id !== 'transferred_major') {
+          if (ach.condition() && !unlockedAchievementIds.includes(ach.id)) {
             unlockAchievement(ach.id);
           }
         });
       }
 
-      // 重启校园生活
+      // ========== 重启校园生活（彻底清空，无转专业标记）==========
       resetBtn.addEventListener('click', () => {
-        const confirmed = confirm("⚠️ 确定要重启校园生活吗？\n\n所有抽卡记录、成就、氪金次数将被清空！\n这相当于重新上大学……");
+        const confirmed = confirm("⚠️ 确定要彻底重启校园生活吗？\n\n所有进度将永久清除！");
+
         if (confirmed) {
-          hasResetOnce = true;
+          localStorage.clear();
+
+          // 重置变量（不再有 hasResetOnce）
           usedDraws = 0;
           topUpCount = 0;
           totalMoney = 0;
@@ -790,10 +793,10 @@
           eventCount = {};
           unlockedAchievementIds = [];
 
-          saveData();
           resultsDiv.innerHTML = '';
           updateUI();
-          alert("🌱 欢迎重新入学！新的学术人生已开启！");
+
+          alert("🌱 欢迎新生入学！一切归零，命运重写！");
         }
       });
 
